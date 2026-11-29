@@ -35,3 +35,42 @@ footer{max-width:1000px;margin:10px auto 30px;padding:0 14px;display:flex;gap:12
 .panel .src{flex-basis:100%}
 .who{font-weight:600;margin-right:4px}
 #akun{display:flex;align-items:center;gap:6px}
+
+/* ===== UI/UX v2: mobile-first ===== */
+body{-webkit-text-size-adjust:100%}
+h1{white-space:nowrap;font-size:19px}
+button{white-space:nowrap;min-height:42px}
+header{flex-wrap:wrap}
+.total{margin-left:auto}
+.lbl{white-space:nowrap}
+nav .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+nav .nm{font-weight:600;line-height:1.35}
+nav .pct{float:none;flex:none;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mut);white-space:nowrap}
+nav button.item.done .pct{background:var(--acc2);color:var(--acc);font-weight:600}
+.bar{height:8px;margin-top:10px}
+nav button.cta{display:block;width:100%;margin-bottom:12px;padding:14px;font-weight:600;font-size:16px;text-align:left;white-space:normal;background:var(--acc);color:#fff;border:0;border-radius:12px;min-height:52px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;min-height:44px;border-radius:8px;margin:2px 0}
+.q input{margin-top:5px;flex:none;width:18px;height:18px}
+.q label.benar{background:#e3f3e8;outline:1px solid #6fb98a}
+.q label.salah{background:#fbe7e3;outline:1px solid var(--bad)}
+.fb{margin-top:6px;font-size:14px}
+.back{display:none;margin-bottom:10px}
+.nav2{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+#kuis>button,#nilai,#baca{margin-top:8px}
+@media(max-width:760px){
+  body{font-size:17px}
+  header{padding:10px 14px;gap:6px 10px}
+  .total{width:100%;justify-content:space-between;margin-left:0}
+  .ring{width:46px;height:46px}.ring span{width:36px;height:36px;font-size:12px}
+  main{margin:10px auto;gap:10px}
+  main.baca nav{display:none}
+  main:not(.baca) #konten{display:none}
+  .back{display:inline-block}
+  section{padding:14px}
+  .panel{margin:8px 14px}
+  .panel input{flex:1 1 100%}
+  .panel button{flex:1}
+  textarea{font-size:16px}
+  .panel input,footer input{font-size:16px}
+  footer{flex-wrap:wrap}
+}

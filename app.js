@@ -40,10 +40,17 @@ let aktif = null;
 function renderDaftar() {
   $("#daftar").innerHTML = window.MATERI.map((m) => {
     const p = skor(m);
-    return `<button class="item ${m.id === aktif ? "on" : ""}" data-id="${esc(m.id)}">
-      ${esc(m.judul)}<span class="pct">${p}%</span><div class="bar"><i style="width:${p}%"></i></div></button>`;
+    const badge = p >= 85 ? "✅ Selesai" : p > 0 ? p + "%" : "Belum mulai";
+    return `<button class="item ${m.id === aktif ? "on" : ""} ${p >= 85 ? "done" : ""}" data-id="${esc(m.id)}">
+      <div class="row"><span class="nm">${esc(m.judul)}</span><span class="pct">${badge}</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`;
   }).join("");
-  $("#daftar").querySelectorAll("button").forEach((b) => (b.onclick = () => { aktif = b.dataset.id; render(); }));
+  // Tombol lanjut: topik pertama yang belum tuntas
+  const next = window.MATERI.find((m) => skor(m) < 85);
+  if (next) {
+    const mulai = total() === 0;
+    $("#daftar").insertAdjacentHTML("afterbegin", `<button class="cta" data-id="${esc(next.id)}">▶ ${mulai ? "Mulai" : "Lanjut"}: ${esc(next.judul)}</button>`);
+  }
+  $("#daftar").querySelectorAll("button").forEach((b) => (b.onclick = () => { aktif = b.dataset.id; render(); window.scrollTo(0, 0); }));
   const t = total();
   $("#ring").style.setProperty("--p", t);
   $("#ringTxt").textContent = t + "%";
@@ -52,9 +59,9 @@ function renderDaftar() {
 
 function renderKonten() {
   const m = window.MATERI.find((x) => x.id === aktif);
-  if (!m) { $("#konten").innerHTML = '<p class="note">Pilih topik di kiri untuk mulai. Urutan: baca → kuis → praktik.</p>'; return; }
+  if (!m) { $("#konten").innerHTML = '<p class="note">Pilih topik dari daftar untuk mulai. Urutan: baca → kuis → praktik.</p>'; return; }
   const s = st(m.id);
-  let h = `<h2>${esc(m.judul)}</h2><p>${esc(m.ringkas || "")}</p>`;
+  let h = `<button class="back ghost" id="kembali">← Semua topik</button><h2>${esc(m.judul)}</h2><p>${esc(m.ringkas || "")}</p>`;
   if (m.sumber) h += `<p class="src">Sumber: ${esc(m.sumber)}</p>`;
   h += "<ul>" + m.isi.map((x) => `<li>${x}</li>`).join("") + "</ul>"; // isi = materi tepercaya milik sendiri
   h += `<button id="baca" ${s.baca ? "disabled" : ""}>${s.baca ? "✅ Sudah dibaca" : "Tandai sudah dibaca"}</button>`;
@@ -70,7 +77,12 @@ function renderKonten() {
       <textarea id="prompt" placeholder="Tulis prompt kamu di sini..."></textarea>
       <button id="nilai">Nilai prompt</button><div class="chips" id="chips"></div><p id="prakHasil"></p>`;
   }
+  const idx = window.MATERI.indexOf(m), sel = window.MATERI[idx + 1];
+  h += `<div class="nav2">${sel ? `<button class="ghost" id="lanjutKe">Topik berikutnya →</button>` : ""}<button class="ghost" id="kembali2">← Semua topik</button></div>`;
   $("#konten").innerHTML = h;
+  const balik = () => { aktif = null; render(); window.scrollTo(0, 0); };
+  $("#kembali").onclick = balik; $("#kembali2").onclick = balik;
+  if ($("#lanjutKe")) $("#lanjutKe").onclick = () => { aktif = sel.id; render(); window.scrollTo(0, 0); };
 
   $("#baca").onclick = () => { s.baca = true; save(); render(); };
   if ($("#cek")) $("#cek").onclick = () => {
@@ -79,7 +91,11 @@ function renderKonten() {
       const v = document.querySelector(`input[name=q${i}]:checked`);
       const ok = v && Number(v.value) === q.j;
       if (ok) benar++;
-      $("#fb" + i).innerHTML = ok ? `<span class="ok">Benar.</span> ${esc(q.p)}` : `<span class="no">${v ? "Kurang tepat." : "Belum dijawab."}</span> ${esc(q.p)}`;
+      document.querySelectorAll(`input[name=q${i}]`).forEach((r) => {
+        const lb = r.parentElement; lb.classList.remove("benar", "salah");
+        if (Number(r.value) === q.j) lb.classList.add("benar"); else if (r.checked) lb.classList.add("salah");
+      });
+      $("#fb" + i).innerHTML = ok ?`<span class="ok">Benar.</span> ${esc(q.p)}` : `<span class="no">${v ? "Kurang tepat." : "Belum dijawab."}</span> ${esc(q.p)}`;
     });
     const r = benar / m.kuis.length;
     if (r > s.kuis) s.kuis = r;
@@ -137,5 +153,5 @@ $("#lgOk").onclick = async () => {
   setUser(nama);
 };
 
-function render() { renderAkun(); renderDaftar(); renderKonten(); }
+function render() { $("main").classList.toggle("baca", !!aktif); renderAkun(); renderDaftar(); renderKonten(); }
 render();
