@@ -4,22 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Belajar AI</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
   <h1>🧠 Belajar AI</h1>
   <div class="total">
+    <div id="akun"></div>
     <div class="ring" id="ring"><span id="ringTxt">0%</span></div>
     <div><div class="lbl">Perkiraan pemahaman</div><div id="level" class="lvl">Pemula</div></div>
   </div>
 </header>
+<div id="panelLogin" class="panel" hidden>
+  <b id="loginJudul">Log in</b>
+  <input id="lgNama" placeholder="Nama (2-20 huruf/angka)" maxlength="20" autocomplete="username">
+  <input id="lgPin" type="password" inputmode="numeric" placeholder="PIN 4-8 angka" maxlength="8" autocomplete="current-password">
+  <button id="lgOk">Masuk</button>
+  <button id="lgBatal" class="ghost">Batal</button>
+  <div id="lgPesan" class="no"></div>
+  <div class="src">Nama baru otomatis dibuat. PIN hanya melindungi dari salah pencet di browser ini, bukan keamanan akun sungguhan.</div>
+</div>
 <main>
   <nav id="daftar"></nav>
   <section id="konten"></section>
 </main>
 <footer>
-  <button id="reset" class="ghost">Reset progres</button>
+  <span id="resetArea"></span>
   <span>Progres tersimpan di browser ini.</span>
 </footer>
 <script src="materi.js"></script>

@@ -1,16 +1,24 @@
 "use strict";
 /* Skor per topik (0-100): baca 30 + kuis(terbaik) 50 + praktik 20.
    Topik tanpa praktik: baca 40 + kuis 60. */
-const KEY = "belajar-ai-v1";
+const BASE = "belajar-ai-v1";            // progres tamu (data lama tetap aman)
+const AKUN = BASE + ":akun", SESI = BASE + ":sesi";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+let user = localStorage.getItem(SESI) || null;
+const key = () => (user ? BASE + ":u:" + user : BASE);
+function readAkun() { try { const a = JSON.parse(localStorage.getItem(AKUN)); if (a && typeof a === "object") return a; } catch (e) {} return {}; }
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") return d; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(key())); if (d && typeof d === "object") return d; } catch (e) {}
   return {};
 }
 let state = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => localStorage.setItem(key(), JSON.stringify(state));
+async function sha(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
 const st = (id) => (state[id] = state[id] || { baca: false, kuis: 0, praktik: false });
 
 function skor(m) {
@@ -90,6 +98,44 @@ function renderKonten() {
   };
 }
 
-function render() { renderDaftar(); renderKonten(); }
-$("#reset").onclick = () => { if (confirm("Hapus semua progres?")) { state = {}; save(); aktif = null; render(); } };
+function renderAkun() {
+  $("#akun").innerHTML = user
+    ? `<span class="who">👤 ${esc(user)}</span> <button class="ghost" id="keluar">Keluar</button>`
+    : `<button id="masuk">Log in</button>`;
+  if ($("#masuk")) $("#masuk").onclick = () => { $("#panelLogin").hidden = false; $("#lgPesan").textContent = ""; $("#lgNama").focus(); };
+  if ($("#keluar")) $("#keluar").onclick = () => setUser(null);
+  // Reset hanya tersedia setelah login, dan butuh ketik RESET.
+  $("#resetArea").innerHTML = user ? '<button id="reset" class="ghost">Reset progres</button>' : "";
+  if ($("#reset")) $("#reset").onclick = () => {
+    $("#resetArea").innerHTML = '<input id="rsKetik" placeholder="ketik RESET" size="10"> <button id="rsOk" class="ghost">Hapus</button> <button id="rsBatal" class="ghost">Batal</button>';
+    $("#rsBatal").onclick = renderAkun;
+    $("#rsOk").onclick = () => {
+      if ($("#rsKetik").value !== "RESET") { $("#rsKetik").value = ""; $("#rsKetik").placeholder = "harus persis: RESET"; return; }
+      state = {}; save(); aktif = null; render();
+    };
+  };
+}
+function setUser(u) {
+  user = u;
+  if (u) localStorage.setItem(SESI, u); else localStorage.removeItem(SESI);
+  state = load(); aktif = null; render();
+}
+$("#lgBatal").onclick = () => { $("#panelLogin").hidden = true; };
+$("#lgOk").onclick = async () => {
+  const nama = $("#lgNama").value.trim().toLowerCase(), pin = $("#lgPin").value;
+  const gagal = (t) => { $("#lgPesan").textContent = t; };
+  if (!/^[a-z0-9][a-z0-9 ._-]{1,19}$/.test(nama)) return gagal("Nama 2-20 karakter: huruf/angka/spasi/.-_");
+  if (!/^\d{4,8}$/.test(pin)) return gagal("PIN harus 4-8 angka.");
+  if (!window.crypto || !crypto.subtle) return gagal("Browser tidak mendukung login (butuh https).");
+  const akun = readAkun(), h = await sha(nama + ":" + pin);
+  if (akun[nama]) { if (akun[nama] !== h) return gagal("PIN salah."); }
+  else {
+    akun[nama] = h; localStorage.setItem(AKUN, JSON.stringify(akun));
+    if (!localStorage.getItem(BASE + ":u:" + nama)) { const g = localStorage.getItem(BASE); if (g) localStorage.setItem(BASE + ":u:" + nama, g); } // akun baru mewarisi progres tamu
+  }
+  $("#lgNama").value = ""; $("#lgPin").value = ""; $("#panelLogin").hidden = true;
+  setUser(nama);
+};
+
+function render() { renderAkun(); renderDaftar(); renderKonten(); }
 render();
